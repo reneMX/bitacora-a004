@@ -1,6 +1,6 @@
 // Service worker: guarda la app en el dispositivo para que abra sin internet.
 // Cambia VERSION cada vez que subas cambios, para que todos los equipos se actualicen.
-const VERSION = "bitacora-v9";
+const VERSION = "bitacora-v10";
 self.window = self; // por si config.js usa "window." (versión anterior)
 importScripts("config.js", "db.js", "sync-core.js");
 const ARCHIVOS = [

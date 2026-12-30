@@ -25,8 +25,8 @@
   <main class="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
 
     <!-- Pantalla inicial -->
-    <section id="p-inicio" class="pantalla grid grid-cols-1 gap-6 lg:grid-cols-5">
-      <div class="flex flex-col gap-5 lg:col-span-3">
+    <section id="p-inicio" class="pantalla grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div class="flex flex-col gap-5">
         <div>
           <h1 id="texto-entrada" class="text-3xl font-bold leading-tight sm:text-4xl">Registra tu entrada o salida</h1>
           <p class="mt-2 text-lg text-base-content/70">Pasa tu credencial por el lector (código de barras o QR), usa la cámara o escribe tu matrícula.</p>
@@ -44,7 +44,7 @@
         </div>
       </div>
 
-      <div class="card card-border bg-base-100 lg:col-span-2">
+      <div class="card card-border bg-base-100">
         <div class="card-body gap-4">
           <div class="flex items-baseline justify-between gap-3">
             <h2 class="text-xl font-bold">El salón ahora</h2>
@@ -345,6 +345,7 @@
 
   <!-- Ícono que el programa clona (sin innerHTML) -->
   <template id="tpl-icono-salida">{{icono log-out size-4}}</template>
+  <template id="tpl-icono-proyector">{{icono projector size-4}}</template>
 
   <!-- Cámara para leer el código de barras o el QR de la credencial -->
   <dialog id="camara" class="modal">

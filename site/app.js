@@ -8,7 +8,7 @@
     LABORATORIO: "A-004", URL_SHEETS: "", SALON: { LADOS: 2, FILAS_POR_LADO: 2, EQUIPOS_POR_FILA: 5 }, TEMA: "corporate",
     PERMITIR_NO_LISTADOS: true, PERMITIR_MATRICULA_TECLEADA: true, VINCULAR_SOLO_VIGILANTE: false, PERMITIR_CODIGO_BARRAS: true, SEGUNDOS_REGRESO: 6, MINUTOS_SINCRONIZAR: 2
   }, self.BITACORA_CONFIG || {});
-  const VERSION_APP = "9";
+  const VERSION_APP = "10";
   const TEMAS = ["corporate", "lofi", "nord", "winter", "emerald", "silk", "cmyk", "autumn", "business", "dim"];
 
   // Acomodo del salón (con límites razonables por si config.js trae valores raros).
@@ -390,9 +390,13 @@
   // pizarrón al frente, la entrada con la silla del vigilante en una esquina,
   // filas numeradas de izquierda a derecha y de adelante hacia atrás,
   // y el proyector en el pasillo de la última fila.
+  // Se adapta al ancho del recuadro donde se dibuja (consultas de contenedor de 26rem y @2xl):
+  // si es angosto, las filas van una debajo de otra; si cabe, se ven como en el salón.
   function dibujarSalon(cont, { ocupadas, alElegir }) {
     cont.textContent = "";
     const conPasillo = SALON.lados === 2;
+    const raiz = document.createElement("div");
+    raiz.className = "@container";
 
     // Frente: pizarrón y entrada
     const frente = document.createElement("div");
@@ -413,23 +417,31 @@
     t2.textContent = "Vigilante";
     entrada.append(t1, t2);
     frente.append(pizarron, entrada);
-    cont.appendChild(frente);
+    raiz.appendChild(frente);
 
     const filas = document.createElement("div");
     filas.className = "flex flex-col gap-4";
     for (let f = 0; f < SALON.filas; f++) {
       const renglon = document.createElement("div");
-      renglon.className = "grid grid-cols-1 gap-3 " + (conPasillo ? "sm:grid-cols-[minmax(0,1fr)_5rem_minmax(0,1fr)] sm:gap-0"
-        : ({ 1: "", 3: "sm:grid-cols-3 sm:gap-6", 4: "sm:grid-cols-4 sm:gap-6" }[SALON.lados] || ""));
+      renglon.className = "grid grid-cols-1 gap-3 " + (conPasillo
+        ? "@min-[26rem]:grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)] @min-[26rem]:gap-0 @2xl:grid-cols-[minmax(0,1fr)_6.5rem_minmax(0,1fr)]"
+        : ({ 1: "", 3: "@2xl:grid-cols-3 @2xl:gap-6", 4: "@3xl:grid-cols-4 @3xl:gap-6" }[SALON.lados] || ""));
       for (let l = 0; l < SALON.lados; l++) {
         // Pasillo entre los dos bloques; en la última fila lleva el proyector.
         if (conPasillo && l === 1) {
           const pasillo = document.createElement("div");
-          pasillo.className = "hidden sm:flex sm:items-end sm:justify-center sm:pb-1";
+          pasillo.className = "hidden @min-[26rem]:flex @min-[26rem]:items-end @min-[26rem]:justify-center @min-[26rem]:pb-1";
           if (SALON.proyector && f === SALON.filas - 1) {
+            // Con pasillo angosto solo cabe el ícono; con pasillo ancho, también la palabra.
             const pro = document.createElement("span");
-            pro.className = "rounded-field border border-base-content/40 bg-base-200 px-1.5 py-2 text-xs text-base-content/70";
-            pro.textContent = "Proyector";
+            pro.className = "flex items-center gap-1 rounded-field border border-base-content/40 bg-base-200 px-1 py-1.5 text-xs text-base-content/70 @2xl:px-1.5 @2xl:py-2";
+            pro.title = "Proyector";
+            pro.setAttribute("aria-label", "Proyector");
+            pro.appendChild($("tpl-icono-proyector").content.cloneNode(true));
+            const txt = document.createElement("span");
+            txt.className = "hidden @2xl:inline";
+            txt.textContent = "Proyector";
+            pro.appendChild(txt);
             pasillo.appendChild(pro);
           }
           renglon.appendChild(pasillo);
@@ -443,7 +455,7 @@
         bloque.appendChild(etq);
         // La línea de arriba es la mesa; los alumnos miran hacia el pizarrón.
         const lugares = document.createElement("div");
-        lugares.className = "grid gap-2 border-t-2 border-base-content/30 pt-2";
+        lugares.className = "grid gap-1.5 border-t-2 border-base-content/30 pt-2 @2xl:gap-2";
         lugares.style.gridTemplateColumns = `repeat(${SALON.porFila}, minmax(0, 1fr))`;
         for (let k = 0; k < SALON.porFila; k++) {
           const n = (numFila - 1) * SALON.porFila + k + 1;
@@ -454,7 +466,7 @@
           if (alElegir) {
             el = document.createElement("button");
             el.type = "button";
-            el.className = "estacion btn btn-outline btn-lg h-14 px-0 text-lg" + (ocupada ? " !border-transparent !bg-base-content/70 !text-base-100" : "");
+            el.className = "estacion btn btn-outline btn-lg h-14 px-0 text-base @2xl:text-lg" + (ocupada ? " !border-transparent !bg-base-content/70 !text-base-100" : "");
             el.disabled = ocupada;
             el.addEventListener("click", () => alElegir(e, el));
           } else {
@@ -473,7 +485,8 @@
       }
       filas.appendChild(renglon);
     }
-    cont.appendChild(filas);
+    raiz.appendChild(filas);
+    cont.appendChild(raiz);
   }
 
   async function pintarResumen() {
