@@ -29,6 +29,7 @@ Si todo está bien, termina con **Todas las pruebas pasaron**. Cada serie deja s
 | `prueba3.py` | Lista pegada mal en la hoja, diagnóstico, matrículas inexistentes, rapidez sin internet |
 | `prueba_seguridad.py` | Caja negra de la API, XSS, inyección SQL y de fórmulas, CSP, robo de cuenta, robo de información |
 | `prueba_barras.py` | Código de barras del frente y QR: lector USB, cámara de PC (ZXing) y detector de Android; usa las imágenes de `medios/` |
+| `prueba_version.py` | Versión visible con fecha de publicación, novedades, aviso de actualización, sin internet y `version.json` alterado |
 
 ## Análisis estático (opcional)
 

@@ -1,4 +1,5 @@
-# Netlify publica la carpeta site tal cual (ya viene construida; no hay paso de compilación).
+# Netlify publica la carpeta site (ya viene construida). El único paso de compilación
+# anota en site/version.json qué cambio de GitHub se publicó y cuándo.
 [build]
   publish = "site"
-  command = ""
+  command = "sh scripts/version-publicada.sh site"

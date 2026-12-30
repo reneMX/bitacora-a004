@@ -5,3 +5,4 @@ pruebas/capturas/
 pruebas/sast/src/
 __pycache__/
 .DS_Store
+site/version.json

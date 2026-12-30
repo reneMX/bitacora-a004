@@ -16,6 +16,14 @@ No necesita servidor propio: la página vive en **Netlify** (gratis) y los datos
 | `SEGURIDAD.md` | Qué se blindó, cómo proteger la hoja y el resultado de las 130 pruebas de seguridad. |
 | `pruebas/` | Las pruebas automáticas (para volver a correrlas si cambias algo). No se sube a Netlify. |
 
+## Versión y publicación automática
+
+El proyecto vive en GitHub (`reneMX/bitacora-a004`) y Netlify publica solo cada cambio que llega a la rama `main`, en uno o dos minutos. En cada publicación, Netlify ejecuta `scripts/version-publicada.sh`, que anota en `site/version.json` qué cambio de GitHub se publicó y a qué hora.
+
+En la app, abajo a la derecha, se ve **Versión N** y la fecha y hora de publicación. Al tocarla se abren las **Novedades** con lo que cambió en cada versión (se escriben en `site/novedades.js`). Cuando un equipo se actualiza solo, avisa a qué versión cambió. Si la página está abierta todo el día, busca versión nueva cada 15 minutos y se actualiza al volver a la pantalla de inicio, sin cortar un registro.
+
+Al publicar una versión nueva hay que subir el número en tres lugares, que una prueba revisa que coincidan: `VERSION_APP` en `site/app.js`, `VERSION` en `site/sw.js` y la primera entrada de `site/novedades.js`.
+
 ## Si ya tenías instalada una versión anterior (actualizar a la versión 7)
 
 La versión 7 cambia la forma de autorizar a los equipos: **ya no hay clave ni PIN en `config.js`**. Cada PC o celular tiene su propio código, generado en la hoja. Pasos:

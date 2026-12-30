@@ -15,6 +15,8 @@ import re, sys
 p = sys.argv[1]; s = open(p, encoding="utf-8").read()
 open(p, "w", encoding="utf-8").write(re.sub(r'URL_SHEETS: "[^"]*",', 'URL_SHEETS: "",', s))
 EOF
+# version.json de prueba, como el que escribe Netlify al publicar.
+COMMIT_REF=0123456789abcdef0123456789abcdef01234567 sh "$RAIZ/scripts/version-publicada.sh" "$COPIA" > /dev/null
 
 GAS=""
 terminar() { kill "$WEB" 2>/dev/null; [ -n "$GAS" ] && kill "$GAS" 2>/dev/null; }
@@ -32,7 +34,7 @@ node "$AQUI/blanca_servidor.js" "$RAIZ/apps-script/Codigo.gs" > "$AQUI/resultado
 python3 -c "import json,sys; r=json.load(open(sys.argv[1])); print(sum(x['ok'] for x in r), '/', len(r), 'correctas'); [print('  FALLA:', x['grupo'], '-', x['nombre'], '->', x['detalle']) for x in r if not x['ok']]" "$AQUI/resultados_blanca.json"
 
 fallas=0
-for t in prueba prueba2 prueba3 prueba_seguridad prueba_barras; do
+for t in prueba prueba2 prueba3 prueba_seguridad prueba_barras prueba_version; do
   reiniciar_simulador
   echo "== $t"
   (cd "$AQUI" && python3 "$t.py" > "$AQUI/$t.log" 2>&1) || fallas=$((fallas + 1))

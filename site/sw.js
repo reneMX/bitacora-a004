@@ -1,11 +1,11 @@
 // Service worker: guarda la app en el dispositivo para que abra sin internet.
 // Cambia VERSION cada vez que subas cambios, para que todos los equipos se actualicen.
-const VERSION = "bitacora-v10";
+const VERSION = "bitacora-v11";
 self.window = self; // por si config.js usa "window." (versión anterior)
 importScripts("config.js", "db.js", "sync-core.js");
 const ARCHIVOS = [
   "./", "index.html", "tema.js", "css/app.css", "fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2", "app.js", "db.js", "sync-core.js", "config.js",
-  "vendor/jsQR.js", "vendor/zxing.min.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"
+  "vendor/jsQR.js", "vendor/zxing.min.js", "novedades.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"
 ];
 
 self.addEventListener("install", (e) => {
@@ -25,6 +25,17 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+  // version.json (qué se publicó y cuándo): primero la red, para ver siempre lo último.
+  if (new URL(req.url).pathname.endsWith("/version.json")) {
+    e.respondWith(
+      caches.open(VERSION).then((cache) =>
+        fetch(req, { cache: "no-store" })
+          .then((resp) => { if (resp && resp.ok) cache.put("version.json", resp.clone()); return resp; })
+          .catch(() => cache.match("version.json"))
+      )
+    );
+    return;
+  }
   const clave = req.mode === "navigate" ? "index.html" : req;
   e.respondWith(
     caches.open(VERSION).then((cache) =>

@@ -8,7 +8,7 @@
     LABORATORIO: "A-004", URL_SHEETS: "", SALON: { LADOS: 2, FILAS_POR_LADO: 2, EQUIPOS_POR_FILA: 5 }, TEMA: "corporate",
     PERMITIR_NO_LISTADOS: true, PERMITIR_MATRICULA_TECLEADA: true, VINCULAR_SOLO_VIGILANTE: false, PERMITIR_CODIGO_BARRAS: true, SEGUNDOS_REGRESO: 6, MINUTOS_SINCRONIZAR: 2
   }, self.BITACORA_CONFIG || {});
-  const VERSION_APP = "10";
+  const VERSION_APP = "11";
   const TEMAS = ["corporate", "lofi", "nord", "winter", "emerald", "silk", "cmyk", "autumn", "business", "dim"];
 
   // Acomodo del salón (con límites razonables por si config.js trae valores raros).
@@ -1342,6 +1342,10 @@
       if (estado.pantalla === "inicio" && !e.target.closest("button, input, label, a, dialog")) $("entrada").focus();
     });
 
+    $("btn-version").addEventListener("click", abrirNovedades);
+    $("btn-cerrar-novedades").addEventListener("click", () => $("dlg-novedades").close());
+    $("btn-aviso-novedades").addEventListener("click", () => { $("aviso-version").hidden = true; abrirNovedades(); });
+
     window.addEventListener("online", () => { actualizarEstado(); programarSync(300); });
     window.addEventListener("offline", actualizarEstado);
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") programarSync(300); });
@@ -1354,16 +1358,102 @@
           if (estado.pantalla === "vigilante") pintarVigilante();
         }
       });
+      // Versión nueva: se recarga en cuanto la pantalla de inicio esté libre, para no cortar un registro.
       const habiaControlador = !!navigator.serviceWorker.controller;
-      let recargado = false;
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (!habiaControlador || recargado) return;
+      let hayVersionNueva = false, recargado = false;
+      const recargarSiSePuede = () => {
+        if (!hayVersionNueva || recargado) return;
+        if (estado.pantalla !== "inicio" || $("entrada").value || document.querySelector("dialog[open]")) return;
         recargado = true;
         location.reload();
+      };
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!habiaControlador) return;
+        hayVersionNueva = true;
+        recargarSiSePuede();
       });
+      setInterval(recargarSiSePuede, 5000);
+      // Con la página abierta todo el día, busca versión nueva cada 15 minutos.
+      setInterval(() => {
+        navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {});
+      }, 15 * 60000);
     }
     setInterval(() => sincronizar(), Math.max(1, Number(CFG.MINUTOS_SINCRONIZAR) || 2) * 60000);
     setInterval(() => { $("reloj").textContent = fechaLocal().slice(11, 16); }, 1000);
+  }
+
+  // ---------------- Versión y novedades ----------------
+  // La versión sale del programa; la fecha y el cambio de GitHub, de version.json,
+  // que Netlify escribe en cada publicación (scripts/version-publicada.sh).
+  const NOVEDADES = (Array.isArray(self.BITACORA_NOVEDADES) ? self.BITACORA_NOVEDADES : []).slice(0, 20);
+  const publicacion = { commit: "", fecha: null };
+  const FMT_CORTA = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const FMT_LARGA = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const FMT_DIA = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", year: "numeric" });
+
+  async function cargarPublicacion() {
+    try {
+      const r = await fetch("version.json", { cache: "no-store", credentials: "omit" });
+      if (r.ok) {
+        const t = await r.text();
+        const d = t.length <= 500 ? JSON.parse(t) : null;
+        if (d && typeof d === "object") {
+          publicacion.commit = typeof d.commit === "string" && /^[0-9a-f]{7,40}$/.test(d.commit) ? d.commit.slice(0, 7) : "";
+          const f = typeof d.publicado === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(d.publicado) ? new Date(d.publicado) : null;
+          publicacion.fecha = f && !isNaN(f.getTime()) ? f : null;
+        }
+      }
+    } catch (e) { /* sin internet y sin copia: solo se muestra el número de versión */ }
+    pintarVersion();
+  }
+
+  function pintarVersion() {
+    $("version-app").textContent = "Versión " + VERSION_APP;
+    $("version-fecha").textContent = publicacion.fecha ? "publicada " + FMT_CORTA.format(publicacion.fecha) : "";
+  }
+
+  function fechaDia(texto) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(texto || ""));
+    return m ? FMT_DIA.format(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : "";
+  }
+
+  function abrirNovedades() {
+    $("nov-publicada").textContent = `Versión ${VERSION_APP}`
+      + (publicacion.fecha ? `, publicada el ${FMT_LARGA.format(publicacion.fecha)}` : "")
+      + (publicacion.commit ? ` (cambio ${publicacion.commit} en GitHub)` : "") + ".";
+    const lista = $("nov-lista");
+    lista.textContent = "";
+    NOVEDADES.slice(0, 8).forEach((n) => {
+      if (!n || typeof n !== "object") return;
+      const bloque = document.createElement("section");
+      const h = document.createElement("h4");
+      h.className = "font-semibold";
+      const dia = fechaDia(n.fecha);
+      h.textContent = `Versión ${String(n.version || "").slice(0, 10)}` + (dia ? `, ${dia}` : "");
+      const ul = document.createElement("ul");
+      ul.className = "mt-1 list-disc pl-5 text-sm";
+      (Array.isArray(n.cambios) ? n.cambios : []).slice(0, 10).forEach((c) => {
+        const li = document.createElement("li");
+        li.textContent = String(c).slice(0, 300);
+        ul.appendChild(li);
+      });
+      bloque.append(h, ul);
+      lista.appendChild(bloque);
+    });
+    $("dlg-novedades").showModal();
+  }
+
+  // Si desde la última vez que se abrió en este equipo cambió la versión, lo avisa unos segundos.
+  function avisarActualizacion() {
+    let anterior = null;
+    try {
+      anterior = localStorage.getItem("bitacora.versionVista");
+      localStorage.setItem("bitacora.versionVista", VERSION_APP);
+    } catch (e) { return; }
+    if (!anterior || anterior === VERSION_APP) return;
+    $("aviso-version-texto").textContent = `La app se actualizó a la versión ${VERSION_APP}.`;
+    $("aviso-version").hidden = false;
+    setTimeout(() => { $("aviso-version").hidden = true; }, 12000);
   }
 
   async function iniciar() {
@@ -1374,7 +1464,9 @@
     const cfg = await DB.getMeta("cfg", {});
     estado.cfg = cfg && typeof cfg === "object" ? cfg : {};
     $("nombre-dispositivo").textContent = dispositivo();
-    $("version-app").textContent = "Versión " + VERSION_APP;
+    pintarVersion();
+    cargarPublicacion();
+    avisarActualizacion();
     if (estado.cfg.tema) aplicarTema(estado.cfg.tema);
     conectar();
     await restaurar();

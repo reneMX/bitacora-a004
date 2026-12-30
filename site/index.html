@@ -337,7 +337,10 @@
     <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm text-base-content/70 sm:px-6">
       <span>Este equipo: <span id="nombre-dispositivo">sin nombre</span></span>
       <span class="flex items-center gap-4">
-        <span id="version-app"></span>
+        <button type="button" id="btn-version" class="btn btn-ghost btn-sm gap-2 font-normal" title="Ver novedades">
+          <span id="version-app" class="badge badge-neutral badge-sm">Versión</span>
+          <span id="version-fecha" class="hidden text-base-content/70 sm:inline"></span>
+        </button>
         <button type="button" id="btn-vigilante" class="btn btn-ghost btn-sm">Modo vigilante</button>
       </span>
     </div>
@@ -348,6 +351,26 @@
   <template id="tpl-icono-proyector"><svg class="size-4 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M5 7 3 5" /> <path d="M9 6V3" /> <path d="m13 7 2-2" /> <circle cx="9" cy="13" r="3" /> <path d="M11.83 12H20a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h2.17" /> <path d="M16 16h2" /> </svg></template>
 
   <!-- Cámara para leer el código de barras o el QR de la credencial -->
+  <!-- Novedades: qué cambió en cada versión -->
+  <dialog id="dlg-novedades" class="modal">
+    <div class="modal-box">
+      <h3 class="text-lg font-bold">Novedades</h3>
+      <p id="nov-publicada" class="mt-1 text-sm text-base-content/70"></p>
+      <div id="nov-lista" class="mt-4 flex flex-col gap-4"></div>
+      <div class="modal-action">
+        <button type="button" id="btn-cerrar-novedades" class="btn">Cerrar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Aviso cuando la app se actualizó sola -->
+  <div id="aviso-version" class="toast toast-end z-50" hidden>
+    <div class="alert alert-info">
+      <span id="aviso-version-texto"></span>
+      <button type="button" id="btn-aviso-novedades" class="btn btn-sm">Ver novedades</button>
+    </div>
+  </div>
+
   <dialog id="camara" class="modal">
     <div class="modal-box p-4">
       <h3 class="mb-3 text-lg font-bold">Apunta la cámara a tu credencial</h3>
@@ -363,6 +386,7 @@
   <script src="vendor/jsQR.js"></script>
   <script src="db.js"></script>
   <script src="sync-core.js"></script>
+  <script src="novedades.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
