@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="corporate">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bitácora del laboratorio</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+  <script src="config.js"></script>
+  <script src="tema.js"></script>
+</head>
+<body class="flex min-h-screen flex-col bg-base-200 font-sans text-base-content antialiased">
+  <!-- Generado desde diseno/index.fuente.html: edita ese archivo y ejecuta "npm run construir". -->
+  <header class="border-b border-base-300 bg-base-100">
+    <div class="mx-auto flex w-full max-w-6xl items-center gap-4 px-4 py-3 sm:px-6">
+      <div class="min-w-0 flex-1 truncate text-xl font-bold sm:text-2xl">Laboratorio <span id="nombre-lab">A-004</span></div>
+      <span id="reloj" class="hidden text-3xl font-semibold sm:inline">--:--</span>
+      <button id="estado-sync" type="button" class="badge badge-lg whitespace-nowrap" title="Estado de sincronización">Revisando…</button>
+    </div>
+  </header>
+
+  <main class="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+
+    <!-- Pantalla inicial -->
+    <section id="p-inicio" class="pantalla grid grid-cols-1 gap-6 lg:grid-cols-5">
+      <div class="flex flex-col gap-5 lg:col-span-3">
+        <div>
+          <h1 id="texto-entrada" class="text-3xl font-bold leading-tight sm:text-4xl">Registra tu entrada o salida</h1>
+          <p class="mt-2 text-lg text-base-content/70">Pasa tu credencial por el lector (código de barras o QR), usa la cámara o escribe tu matrícula.</p>
+        </div>
+        <form id="form-entrada" class="flex flex-col gap-3" autocomplete="off">
+          <input id="entrada" class="input input-xl w-full text-2xl" maxlength="13" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Matrícula" aria-label="Matrícula (máximo 13 caracteres) o QR de la credencial">
+          <div class="flex flex-wrap gap-3">
+            <button type="submit" class="btn btn-primary btn-xl grow sm:grow-0 sm:px-10">Continuar</button>
+            <button type="button" id="btn-camara" class="btn btn-outline btn-xl grow sm:grow-0"><svg class="size-6 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" /> <circle cx="12" cy="13" r="3" /> </svg> Usar cámara</button>
+          </div>
+        </form>
+        <p id="msg-inicio" class="mensaje text-lg empty:hidden" role="status"></p>
+        <div class="-mt-2">
+          <button type="button" id="btn-nuevo" class="btn btn-link btn-lg px-0 text-base-content underline-offset-4">Es mi primera vez: registrarme</button>
+        </div>
+      </div>
+
+      <div class="card card-border bg-base-100 lg:col-span-2">
+        <div class="card-body gap-4">
+          <div class="flex items-baseline justify-between gap-3">
+            <h2 class="text-xl font-bold">El salón ahora</h2>
+            <span id="resumen-dentro" class="text-base text-base-content/70">0 de 30 ocupadas</span>
+          </div>
+          <div id="mapa-inicio"></div>
+          <div class="flex gap-5 text-sm text-base-content/70">
+            <span class="flex items-center gap-2"><span class="inline-block size-4 rounded-sm border border-base-content/40"></span>Libre</span>
+            <span class="flex items-center gap-2"><span class="inline-block size-4 rounded-sm bg-base-content/70"></span>Ocupada</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Persona identificada -->
+    <section id="p-persona" class="pantalla" hidden>
+      <div class="card card-border bg-base-100">
+        <div class="card-body gap-5 sm:p-8">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h2 id="per-nombre" class="text-3xl font-bold leading-tight"></h2>
+              <div id="per-datos" class="mt-1 flex flex-wrap gap-x-6 text-lg text-base-content/70"></div>
+            </div>
+            <span id="per-insignia" class="badge"></span>
+          </div>
+          <p id="per-estado" role="status" class="text-xl"></p>
+
+          <div id="bloque-salida" class="flex flex-wrap gap-3" hidden>
+            <button type="button" id="btn-salida" class="btn btn-primary btn-xl grow sm:grow-0 sm:px-10"><svg class="size-6 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /> </svg> Registrar salida</button>
+            <button type="button" id="btn-cambiar-pc" class="btn btn-outline btn-xl grow sm:grow-0">Cambiar de lugar</button>
+          </div>
+
+          <div id="bloque-entrada" class="flex flex-col gap-4" hidden>
+            <h3 class="text-xl font-bold">Elige tu lugar</h3>
+            <div id="estaciones"></div>
+            <button type="button" id="btn-entrada" class="btn btn-primary btn-xl w-full sm:w-auto sm:self-start sm:px-10" disabled><svg class="size-6 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m10 17 5-5-5-5" /> <path d="M15 12H3" /> <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /> </svg> <span id="texto-btn-entrada">Registrar entrada</span></button>
+          </div>
+
+          <div class="border-t border-base-300 pt-4">
+            <button type="button" id="btn-cancelar-persona" class="btn btn-ghost btn-lg">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Confirmación -->
+    <section id="p-ok" class="pantalla" hidden>
+      <div class="card card-border border-success bg-base-100">
+        <div class="card-body gap-3 py-14 sm:px-12">
+          <h2 id="ok-titulo" class="text-4xl font-bold text-success sm:text-5xl"></h2>
+          <p id="ok-detalle" class="text-2xl"></p>
+          <p id="ok-sync" class="text-base text-base-content/70"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vincular credencial nueva -->
+    <section id="p-vincular" class="pantalla" hidden>
+      <div class="card card-border bg-base-100">
+        <div class="card-body gap-4 sm:p-8">
+          <h2 class="text-3xl font-bold">Credencial nueva</h2>
+          <p class="text-lg text-base-content/70">Es la primera vez que se usa esta credencial aquí. Escribe tu matrícula para vincularla; solo se hace una vez.</p>
+          <form id="form-vincular" class="flex flex-col gap-3" autocomplete="off">
+            <input id="vin-matricula" class="input input-xl w-full text-2xl" maxlength="13" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Matrícula" aria-label="Matrícula" required>
+            <div class="flex flex-wrap gap-3">
+              <button type="submit" class="btn btn-primary btn-xl">Vincular credencial</button>
+              <button type="button" class="btn btn-ghost btn-xl js-inicio">Cancelar</button>
+            </div>
+          </form>
+          <p id="msg-vincular" class="mensaje min-h-6 text-lg"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Alta de alumno -->
+    <section id="p-alta" class="pantalla" hidden>
+      <div class="card card-border bg-base-100">
+        <div class="card-body gap-3 sm:p-8">
+          <h2 class="text-3xl font-bold">Registro de alumno</h2>
+          <p id="alta-nota" class="text-lg text-base-content/70">Llena tus datos una sola vez. Después solo pasas tu credencial.</p>
+          <form id="form-alta" class="grid grid-cols-1 gap-x-6 sm:grid-cols-2" autocomplete="off">
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend text-base">Matrícula</legend>
+              <input id="alta-matricula" class="input input-lg w-full" maxlength="13" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+            </fieldset>
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend text-base">Nombre completo</legend>
+              <input id="alta-nombre" class="input input-lg w-full" maxlength="80" required autocomplete="off" autocapitalize="words">
+            </fieldset>
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend text-base">Grupo o carrera</legend>
+              <input id="alta-grupo" class="input input-lg w-full" maxlength="30" required autocomplete="off">
+            </fieldset>
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend text-base">Correo institucional (opcional)</legend>
+              <input id="alta-correo" class="input input-lg w-full" type="email" maxlength="100" autocomplete="off" inputmode="email" placeholder="usuario@estudiante.uacm.edu.mx">
+            </fieldset>
+            <label class="mt-3 flex cursor-pointer items-start gap-3 sm:col-span-2">
+              <input type="checkbox" id="alta-aviso" class="checkbox checkbox-primary mt-0.5" required>
+              <span class="text-base">Acepto que mi matrícula, nombre, grupo y horario de uso se registren en la bitácora del laboratorio. Los datos se usan solo para el control del laboratorio y se conservan durante el semestre.</span>
+            </label>
+            <div class="mt-5 flex flex-wrap gap-3 sm:col-span-2">
+              <button type="submit" class="btn btn-primary btn-xl">Registrarme</button>
+              <button type="button" class="btn btn-ghost btn-xl js-inicio">Cancelar</button>
+            </div>
+          </form>
+          <p id="msg-alta" class="mensaje min-h-6 text-lg"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PIN de vigilante -->
+    <section id="p-pin" class="pantalla" hidden>
+      <div id="bloque-pin" class="card card-border w-full max-w-md bg-base-100">
+        <div class="card-body gap-4">
+          <h2 class="text-2xl font-bold">Modo vigilante</h2>
+          <form id="form-pin" class="flex flex-col gap-3" autocomplete="off">
+            <input id="pin" class="input input-xl w-full text-center text-2xl tracking-[0.5em]" type="password" maxlength="8" inputmode="numeric" autocomplete="off" placeholder="PIN" aria-label="PIN del vigilante" required>
+            <div class="flex gap-3">
+              <button type="submit" class="btn btn-primary btn-lg grow">Entrar</button>
+              <button type="button" class="btn btn-ghost btn-lg js-inicio">Cancelar</button>
+            </div>
+          </form>
+          <p id="msg-pin" class="mensaje min-h-6 text-base"></p>
+          <button type="button" id="btn-reconfigurar" class="btn btn-link btn-sm self-start px-0">Olvidé el PIN: configurar el equipo con un código nuevo</button>
+        </div>
+      </div>
+
+      <div id="bloque-equipo" class="card card-border w-full max-w-xl bg-base-100" hidden>
+        <div class="card-body gap-3">
+          <h2 class="text-2xl font-bold">Configurar este equipo</h2>
+          <p class="text-base-content/70">Pide al responsable el código de este equipo. Se genera en la hoja de Google con el menú Bitácora &gt; Agregar equipo. Se necesita internet.</p>
+          <form id="form-equipo" class="flex flex-col" autocomplete="off">
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend text-base">Código del equipo</legend>
+              <input id="eq-codigo" class="input input-lg w-full uppercase tracking-wider" maxlength="29" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" required>
+            </fieldset>
+            <fieldset id="eq-url-campo" class="fieldset" hidden>
+              <legend class="fieldset-legend text-base">URL de Apps Script</legend>
+              <input id="eq-url" class="input input-lg w-full" maxlength="200" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
+            </fieldset>
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend text-base">Nombre del equipo</legend>
+              <input id="eq-nombre" class="input input-lg w-full" maxlength="40" autocomplete="off" placeholder="Ej. Puerta PC, Celular vigilante" required>
+            </fieldset>
+            <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend text-base">PIN del vigilante</legend>
+                <input id="eq-pin" class="input input-lg w-full" type="password" maxlength="8" inputmode="numeric" autocomplete="new-password" required>
+                <p class="label">De 4 a 8 números.</p>
+              </fieldset>
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend text-base">Repite el PIN</legend>
+                <input id="eq-pin2" class="input input-lg w-full" type="password" maxlength="8" inputmode="numeric" autocomplete="new-password" required>
+              </fieldset>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-3">
+              <button type="submit" class="btn btn-primary btn-lg">Configurar equipo</button>
+              <button type="button" class="btn btn-ghost btn-lg js-inicio">Cancelar</button>
+            </div>
+          </form>
+          <p id="msg-equipo" class="mensaje min-h-6 text-base"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel del vigilante -->
+    <section id="p-vigilante" class="pantalla flex flex-col gap-6" hidden>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-3xl font-bold">Modo vigilante</h2>
+        <button type="button" id="btn-salir-vig" class="btn btn-outline btn-lg">Salir del modo vigilante</button>
+      </div>
+      <div id="vig-alerta" role="alert" class="alert alert-warning" hidden></div>
+
+      <div class="card card-border bg-base-100">
+        <div class="card-body gap-3">
+          <h3 class="text-xl font-bold">Dentro ahora: <span id="vig-cuantos">0</span></h3>
+          <div class="overflow-x-auto">
+            <table class="table">
+              <thead>
+                <tr><th>Nombre</th><th class="hidden sm:table-cell">Matrícula</th><th>Lugar</th><th>Desde</th><th class="hidden md:table-cell">Registrado en</th><th></th></tr>
+              </thead>
+              <tbody id="vig-dentro"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div class="card card-border bg-base-100">
+          <div class="card-body gap-3">
+            <h3 class="text-xl font-bold">Registrar a mano</h3>
+            <p class="text-base-content/70">Para quien no trae credencial.</p>
+            <form id="form-manual" class="join w-full" autocomplete="off">
+              <input id="manual-matricula" class="input input-lg join-item w-full" maxlength="13" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Matrícula" aria-label="Matrícula" required>
+              <button type="submit" class="btn btn-primary btn-lg join-item">Buscar</button>
+            </form>
+            <p id="msg-manual" class="mensaje min-h-6 text-base"></p>
+          </div>
+        </div>
+
+        <div class="card card-border bg-base-100">
+          <div class="card-body gap-3">
+            <h3 class="text-xl font-bold">Sincronización con Google Sheets</h3>
+            <p id="vig-sync" class="text-base-content/70"></p>
+            <p id="vig-rechazados" class="text-error" hidden></p>
+            <div><button type="button" id="btn-sync" class="btn btn-outline">Sincronizar ahora</button></div>
+          </div>
+        </div>
+
+        <div class="card card-border bg-base-100">
+          <div class="card-body gap-3">
+            <h3 class="text-xl font-bold">Cierre del día</h3>
+            <p class="text-base-content/70">Marca «salida no registrada» a quien siga dentro. Úsalo al cerrar el laboratorio.</p>
+            <div><button type="button" id="btn-cierre" class="btn btn-error btn-outline">Cerrar el día</button></div>
+          </div>
+        </div>
+
+        <div class="card card-border bg-base-100">
+          <div class="card-body gap-3">
+            <h3 class="text-xl font-bold">Respaldo y lista oficial</h3>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btn-exportar" class="btn btn-outline">Exportar registros (CSV)</button>
+              <label class="btn btn-outline">Importar lista oficial (CSV)<input type="file" id="archivo-lista" accept=".csv,text/csv" hidden></label>
+            </div>
+            <p id="msg-datos" class="mensaje min-h-6 text-base"></p>
+            <p id="vig-altas" class="text-base-content/70"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-border bg-base-100">
+        <div class="card-body gap-2">
+          <h3 class="text-xl font-bold">Este dispositivo</h3>
+          <form id="form-config" class="grid grid-cols-1 gap-x-6 md:grid-cols-2" autocomplete="off">
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend text-base">Nombre del dispositivo</legend>
+              <input id="cfg-nombre" class="input input-lg w-full" maxlength="40" autocomplete="off" placeholder="Ej. Puerta PC, Celular vigilante" required>
+            </fieldset>
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend text-base">Apariencia</legend>
+              <select id="cfg-tema" class="select select-lg w-full">
+                <option value="corporate">Institucional (azul)</option>
+                <option value="lofi">Blanco y negro, alto contraste</option>
+                <option value="nord">Nórdico (gris azulado)</option>
+                <option value="winter">Invierno (azul claro)</option>
+                <option value="emerald">Esmeralda (verde)</option>
+                <option value="silk">Seda (neutro)</option>
+                <option value="cmyk">CMYK (colores de impresión)</option>
+                <option value="autumn">Otoño (rojo y café)</option>
+                <option value="business">Oscuro sobrio</option>
+                <option value="dim">Oscuro atenuado</option>
+              </select>
+            </fieldset>
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend text-base">Mantener abierto el modo vigilante</legend>
+              <select id="cfg-vigilante" class="select select-lg w-full">
+                <option value="5">5 minutos (equipo de la puerta)</option>
+                <option value="30">30 minutos</option>
+                <option value="480">8 horas (celular del vigilante)</option>
+              </select>
+            </fieldset>
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend text-base">Nuevo PIN de vigilante</legend>
+              <input id="cfg-pin" class="input input-lg w-full" type="password" maxlength="8" inputmode="numeric" autocomplete="new-password">
+              <p class="label">Opcional, de 4 a 8 números.</p>
+            </fieldset>
+            <fieldset class="fieldset md:col-span-2">
+              <legend class="fieldset-legend text-base">URL de Apps Script</legend>
+              <input id="cfg-url" class="input input-lg w-full" maxlength="200" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
+              <p class="label">Opcional: sustituye la de config.js solo en este equipo.</p>
+            </fieldset>
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend text-base">Código del equipo</legend>
+              <input id="cfg-codigo" class="input input-lg w-full uppercase" maxlength="29" autocomplete="off" spellcheck="false" placeholder="Solo si te dieron uno nuevo">
+              <p id="cfg-codigo-actual" class="label"></p>
+            </fieldset>
+            <div class="mt-4 flex flex-wrap items-end gap-3 md:col-span-2">
+              <button type="submit" class="btn btn-primary btn-lg">Guardar</button>
+              <button type="button" id="btn-probar" class="btn btn-outline btn-lg">Probar conexión</button>
+            </div>
+          </form>
+          <p id="msg-config" class="mensaje min-h-6 text-base"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-base-300 bg-base-100">
+    <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm text-base-content/70 sm:px-6">
+      <span>Este equipo: <span id="nombre-dispositivo">sin nombre</span></span>
+      <span class="flex items-center gap-4">
+        <span id="version-app"></span>
+        <button type="button" id="btn-vigilante" class="btn btn-ghost btn-sm">Modo vigilante</button>
+      </span>
+    </div>
+  </footer>
+
+  <!-- Ícono que el programa clona (sin innerHTML) -->
+  <template id="tpl-icono-salida"><svg class="size-4 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /> </svg></template>
+
+  <!-- Cámara para leer el código de barras o el QR de la credencial -->
+  <dialog id="camara" class="modal">
+    <div class="modal-box p-4">
+      <h3 class="mb-3 text-lg font-bold">Apunta la cámara a tu credencial</h3>
+      <p class="text-sm text-base-content/70">Sirve el código de barras del frente o el QR.</p>
+      <video id="video" class="aspect-[4/3] w-full rounded-box bg-neutral object-cover" playsinline muted></video>
+      <canvas id="lienzo" hidden></canvas>
+      <div class="modal-action mt-3">
+        <button type="button" id="btn-cerrar-camara" class="btn btn-lg">Cerrar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="vendor/jsQR.js"></script>
+  <script src="db.js"></script>
+  <script src="sync-core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

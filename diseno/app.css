@@ -1,0 +1,42 @@
+/* Estilos de la Bitácora: Tailwind CSS 4 + daisyUI 5, compilados a site/css/app.css.
+   Todo se queda dentro de la carpeta site: no se usa ningún CDN, así se ve igual sin internet.
+   Para recompilar: npm run construir (desde esta carpeta). */
+
+@import "tailwindcss" source(none);
+@source "../site/index.html";
+@source "../site/app.js";
+
+/* Temas incluidos de daisyUI (se eligen en Modo vigilante > Este dispositivo).
+   El primero (--default) es el que se usa si no se elige otro. */
+@plugin "daisyui" {
+  themes: corporate --default, lofi, nord, winter, emerald, silk, cmyk, autumn, business, dim;
+  logs: false;
+}
+
+/* Atkinson Hyperlegible Next (Braille Institute, SIL Open Font License):
+   hecha para leerse bien de lejos; se guarda en site/fonts. */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("../fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@theme {
+  --font-sans: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Números alineados (reloj, matrículas, estaciones). */
+html { font-variant-numeric: tabular-nums; }
+
+/* El campo activo se marca con el color principal del tema. */
+.input:focus, .input:focus-within, .select:focus, .select:focus-within {
+  --input-color: var(--color-primary);
+}
+
+/* Las pantallas se ocultan con el atributo hidden. */
+[hidden] {
+  display: none !important;
+}
